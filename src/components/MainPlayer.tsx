@@ -1,3 +1,4 @@
+import { SpotifyNowPlaying } from "./SpotifyNowPlaying";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useDesktopMediaControls } from "../platform/useDesktopMediaControls";
 import type { Track, WindowPosition } from "../types/player";
@@ -244,6 +245,7 @@ function LegacyMainPlayer(props: Props & { sprites: ReadonlyMap<string, string> 
           <img className="legacy-playback-indicator" src={playbackIndicator} alt="" aria-hidden="true" draggable={false} />
         )}
 
+        {props.track.source === "spotify" ? <SpotifyNowPlaying track={props.track} /> : <>
         <div className="legacy-marquee" title={`${props.track.artist} - ${props.track.title}`}>
           {props.track.artist.toUpperCase()} - {props.track.title.toUpperCase()}
         </div>
@@ -254,6 +256,7 @@ function LegacyMainPlayer(props: Props & { sprites: ReadonlyMap<string, string> 
           ))}
         </div>
 
+        </>}
         <div className="legacy-mono-stereo" aria-hidden="true">
           {sprite("main.mono") && <img className="legacy-mono" src={sprite("main.mono")} alt="" draggable={false} />}
           {sprite("main.stereoSelected") && <img className="legacy-stereo" src={sprite("main.stereoSelected")} alt="" draggable={false} />}
@@ -297,7 +300,7 @@ function DefaultMainPlayer(props: Props) {
       <div className="main-body">
         <div className="main-display-stage">
           <div className="display-panel">
-            <div className="display-content">
+            {props.track.source === "spotify" ? <SpotifyNowPlaying track={props.track} /> : <div className="display-content">
               <button
                 type="button"
                 className="time-display time-display-toggle"
@@ -312,7 +315,7 @@ function DefaultMainPlayer(props: Props) {
               <div className="fake-spectrum" aria-hidden="true">
                 {spectrum.map((height, index) => <i key={index} style={{ height, transition: "height 80ms linear" }} />)}
               </div>
-            </div>
+            </div>}
           </div>
 
           <div className="volume-line">
