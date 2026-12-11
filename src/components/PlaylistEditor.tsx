@@ -1,3 +1,4 @@
+import { SpotifyTrackLink } from "./SpotifyTrackLink";
 import { useEffect, useRef, useState } from "react";
 import { showPreferencesWindow } from "../preferences/nativePreferences";
 import type { SkinLoadSummary } from "../skins/useSkinManager";
@@ -656,16 +657,18 @@ export function PlaylistEditor({
               {searchResults.length === 0 ? (
                 <div className="spotify-search-empty">{spotifyLoading ? "SEARCHING..." : "NO RESULTS YET"}</div>
               ) : searchResults.map((track) => (
-                <button
-                  key={track.id}
-                  disabled={spotifyLoading}
-                  title={`Add ${track.artist} - ${track.title}`}
-                  onClick={() => void addSearchResult(track)}
-                >
-                  <span className="search-add-mark">+</span>
-                  <span className="search-track-text">{track.artist} - {track.title}</span>
-                  <small>{time(track.durationSeconds)}</small>
-                </button>
+                <div key={track.id} className="spotify-search-result">
+                  <button
+                    disabled={spotifyLoading}
+                    title={`Add ${track.artist} - ${track.title}`}
+                    onClick={() => void addSearchResult(track)}
+                  >
+                    <span className="search-add-mark">+</span>
+                    <span className="search-track-text">{track.artist} - {track.title}</span>
+                    <small>{time(track.durationSeconds)}</small>
+                  </button>
+                  <SpotifyTrackLink uri={track.uri} />
+                </div>
               ))}
             </div>
             <div className="classic-dialog-actions">

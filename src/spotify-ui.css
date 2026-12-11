@@ -202,7 +202,7 @@
   border-bottom: 2px solid #fff;
 }
 
-.spotify-search-results > button {
+.spotify-search-result > button {
   width: 100%;
   min-height: 19px;
   display: grid;
@@ -218,18 +218,18 @@
   text-shadow: none;
 }
 
-.spotify-search-results > button:hover:not(:disabled),
-.spotify-search-results > button:focus-visible:not(:disabled) {
+.spotify-search-result > button:hover:not(:disabled),
+.spotify-search-result > button:focus-visible:not(:disabled) {
   color: #fff;
   background: #123b75;
   outline: none;
 }
 
-.spotify-search-results > button:active:not(:disabled) {
+.spotify-search-result > button:active:not(:disabled) {
   transform: none !important;
 }
 
-.spotify-search-results > button:disabled {
+.spotify-search-result > button:disabled {
   color: #7d8f7f;
 }
 
@@ -256,4 +256,16 @@
   justify-content: center;
   color: #55785a;
   font: 10px/13px "Courier New", monospace;
+}
+
+.spotify-search-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.spotify-search-result a {
+  padding: 2px 4px;
+  color: #fff;
+  font: 10px/13px sans-serif;
 }
