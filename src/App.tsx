@@ -329,17 +329,22 @@ function MainController({ native }: { native: boolean }) {
       try { await playback.pause(); } catch { return; }
       if (commandId !== playbackCommandIdRef.current) return;
     }
+    if (track.source === "spotify" && !track.uri) return;
+    playbackTransitionRef.current = track.source === "spotify" && track.uri ? {
+      fromUri: playbackSnapshotRef.current?.currentTrackUri ?? amp.currentTrack.uri ?? null,
+      toUri: track.uri,
+    } : null;
     amp.setCurrentIndex(index);
     amp.setProgress(0);
-    if (track.source === "spotify") {
-      if (!track.uri || !(await waitForSpotifyDisplay(track.uri)) || commandId !== playbackCommandIdRef.current) return;
-    }
 
     if (track.source === "spotify" && track.uri) {
-      playbackTransitionRef.current = {
-        fromUri: playbackSnapshotRef.current?.currentTrackUri ?? amp.currentTrack.uri ?? null,
-        toUri: track.uri,
-      };
+      amp.setIsPlaying(false);
+      const ready = await waitForSpotifyDisplay(track.uri);
+      if (commandId !== playbackCommandIdRef.current) return;
+      if (!ready || displayedSpotifyUri() !== track.uri) {
+        playbackTransitionRef.current = null;
+        return;
+      }
       try {
         await playback.playTrack(track.uri);
         if (commandId !== playbackCommandIdRef.current) return;
@@ -469,18 +474,19 @@ function MainController({ native }: { native: boolean }) {
       return;
     }
 
-    if (!track.uri || (!amp.isPlaying && displayedSpotifyUri() !== track.uri)) return;
+    if (!track.uri) return;
     try {
+      if (amp.isPlaying && playback.snapshot?.currentTrackUri === track.uri) {
+        await playback.pause();
+        return;
+      }
+      if (displayedSpotifyUri() !== track.uri) return;
       if (playback.snapshot?.currentTrackUri !== track.uri) {
         await playback.playTrack(track.uri);
         return;
       }
 
-      if (amp.isPlaying) {
-        await playback.pause();
-      } else {
-        await playback.resume();
-      }
+      await playback.resume();
     } catch {
       // Playback hook exposes the readable error in the shared snapshot.
     }
@@ -488,6 +494,7 @@ function MainController({ native }: { native: boolean }) {
 
   const stopPlayback = async () => {
     playbackCommandIdRef.current++;
+    playbackTransitionRef.current = null;
     const track = amp.currentTrack;
 
     if (track.source === "spotify" && track.uri) {
