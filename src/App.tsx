@@ -1,3 +1,4 @@
+import { displayedSpotifyUri, waitForSpotifyDisplay } from "./spotify/displayGate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Equalizer } from "./components/Equalizer";
 import { MainPlayer } from "./components/MainPlayer";
@@ -88,6 +89,7 @@ function MainController({ native }: { native: boolean }) {
   const autoAdvanceTimerRef = useRef<number | null>(null);
   const autoAdvanceInFlightRef = useRef<string | null>(null);
   const playbackCommandIdRef = useRef(0);
+  const pausedForDisplay = useRef<string | null>(null);
   const playbackSnapshotRef = useRef(playback.snapshot);
   const playbackTransitionRef = useRef<{
     fromUri: string | null;
@@ -292,20 +294,57 @@ function MainController({ native }: { native: boolean }) {
     return { trackCount: result.tracks.length, newIndex: targetIndex };
   };
 
+  useEffect(() => {
+    const snapshot = playback.snapshot;
+    if (!snapshot || snapshot.paused) {
+      pausedForDisplay.current = null;
+      return;
+    }
+    const checkDisplay = () => {
+      if (playbackTransitionRef.current && playbackTransitionRef.current.toUri !== snapshot.currentTrackUri) return;
+      if (!snapshot.currentTrackUri || displayedSpotifyUri() !== snapshot.currentTrackUri) {
+        const key = snapshot.currentTrackUri ?? "";
+        if (pausedForDisplay.current === key) return;
+        pausedForDisplay.current = key;
+        void playback.pause().catch(() => undefined);
+      }
+    };
+    checkDisplay();
+    const observer = new MutationObserver(checkDisplay);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-spotify-ready"] });
+    document.addEventListener("visibilitychange", checkDisplay);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", checkDisplay);
+    };
+  }, [playback.snapshot, playback.pause]);
+
   const playTrackAt = async (index: number) => {
     const track = amp.tracks[index];
     if (!track) return;
 
     const commandId = ++playbackCommandIdRef.current;
 
+    if (track.source === "spotify" && playbackSnapshotRef.current?.paused === false) {
+      try { await playback.pause(); } catch { return; }
+      if (commandId !== playbackCommandIdRef.current) return;
+    }
+    if (track.source === "spotify" && !track.uri) return;
+    playbackTransitionRef.current = track.source === "spotify" && track.uri ? {
+      fromUri: playbackSnapshotRef.current?.currentTrackUri ?? amp.currentTrack.uri ?? null,
+      toUri: track.uri,
+    } : null;
     amp.setCurrentIndex(index);
     amp.setProgress(0);
 
     if (track.source === "spotify" && track.uri) {
-      playbackTransitionRef.current = {
-        fromUri: playbackSnapshotRef.current?.currentTrackUri ?? amp.currentTrack.uri ?? null,
-        toUri: track.uri,
-      };
+      amp.setIsPlaying(false);
+      const ready = await waitForSpotifyDisplay(track.uri);
+      if (commandId !== playbackCommandIdRef.current) return;
+      if (!ready || displayedSpotifyUri() !== track.uri) {
+        playbackTransitionRef.current = null;
+        return;
+      }
       try {
         await playback.playTrack(track.uri);
         if (commandId !== playbackCommandIdRef.current) return;
@@ -430,28 +469,32 @@ function MainController({ native }: { native: boolean }) {
   const togglePlay = async () => {
     const track = amp.currentTrack;
 
-    if (track.source !== "spotify" || !track.uri) {
+    if (track.source !== "spotify") {
       amp.setIsPlaying((value) => !value);
       return;
     }
 
+    if (!track.uri) return;
     try {
+      if (amp.isPlaying && playback.snapshot?.currentTrackUri === track.uri) {
+        await playback.pause();
+        return;
+      }
+      if (displayedSpotifyUri() !== track.uri) return;
       if (playback.snapshot?.currentTrackUri !== track.uri) {
         await playback.playTrack(track.uri);
         return;
       }
 
-      if (amp.isPlaying) {
-        await playback.pause();
-      } else {
-        await playback.resume();
-      }
+      await playback.resume();
     } catch {
       // Playback hook exposes the readable error in the shared snapshot.
     }
   };
 
   const stopPlayback = async () => {
+    playbackCommandIdRef.current++;
+    playbackTransitionRef.current = null;
     const track = amp.currentTrack;
 
     if (track.source === "spotify" && track.uri) {
@@ -502,7 +545,11 @@ function MainController({ native }: { native: boolean }) {
   };
 
   const disconnectSpotify = () => {
+    playbackCommandIdRef.current++;
     spotify.disconnect();
+    if (amp.tracks.some((track) => track.source === "spotify")) {
+      amp.replaceQueue(amp.tracks.filter((track) => track.source !== "spotify"));
+    }
     setActiveSpotifyPlaylist(null);
     setActiveSpotifyPlaylistReorderSafe(true);
     if (amp.currentTrack.source === "spotify") {
