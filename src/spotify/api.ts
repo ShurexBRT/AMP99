@@ -236,7 +236,7 @@ function mapTrack(raw: RawSpotifyTrack): SpotifyTrack | null {
     id: raw.id,
     uri: raw.uri,
     title: raw.name,
-    artist: artists.join(", ") || "Unknown artist",
+    artist: artists.join(", "),
     artists,
     durationMs,
     durationSeconds: Math.round(durationMs / 1000),

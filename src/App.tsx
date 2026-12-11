@@ -89,6 +89,7 @@ function MainController({ native }: { native: boolean }) {
   const autoAdvanceTimerRef = useRef<number | null>(null);
   const autoAdvanceInFlightRef = useRef<string | null>(null);
   const playbackCommandIdRef = useRef(0);
+  const pausedForDisplay = useRef<string | null>(null);
   const playbackSnapshotRef = useRef(playback.snapshot);
   const playbackTransitionRef = useRef<{
     fromUri: string | null;
@@ -295,12 +296,16 @@ function MainController({ native }: { native: boolean }) {
 
   useEffect(() => {
     const snapshot = playback.snapshot;
-    if (!snapshot || snapshot.paused) return;
-    let pauseRequested = false;
+    if (!snapshot || snapshot.paused) {
+      pausedForDisplay.current = null;
+      return;
+    }
     const checkDisplay = () => {
-      if (pauseRequested || playbackTransitionRef.current?.toUri && playbackTransitionRef.current.toUri !== snapshot.currentTrackUri) return;
+      if (playbackTransitionRef.current && playbackTransitionRef.current.toUri !== snapshot.currentTrackUri) return;
       if (!snapshot.currentTrackUri || displayedSpotifyUri() !== snapshot.currentTrackUri) {
-        pauseRequested = true;
+        const key = snapshot.currentTrackUri ?? "";
+        if (pausedForDisplay.current === key) return;
+        pausedForDisplay.current = key;
         void playback.pause().catch(() => undefined);
       }
     };
@@ -482,6 +487,7 @@ function MainController({ native }: { native: boolean }) {
   };
 
   const stopPlayback = async () => {
+    playbackCommandIdRef.current++;
     const track = amp.currentTrack;
 
     if (track.source === "spotify" && track.uri) {
@@ -534,7 +540,9 @@ function MainController({ native }: { native: boolean }) {
   const disconnectSpotify = () => {
     playbackCommandIdRef.current++;
     spotify.disconnect();
-    amp.replaceQueue(amp.tracks.filter((track) => track.source !== "spotify"));
+    if (amp.tracks.some((track) => track.source === "spotify")) {
+      amp.replaceQueue(amp.tracks.filter((track) => track.source !== "spotify"));
+    }
     setActiveSpotifyPlaylist(null);
     setActiveSpotifyPlaylistReorderSafe(true);
     if (amp.currentTrack.source === "spotify") {

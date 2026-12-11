@@ -288,3 +288,8 @@
 .spotify-now img { object-fit: contain; image-rendering: auto; }
 .spotify-cover { width: 32px; height: 32px; flex: none; }
 .spotify-wordmark { display: block; width: 70px; height: 21px; }
+
+.attributed-row { display: flex; align-items: center; }
+.attributed-row > button { flex: 1; min-width: 0; }
+.attributed-row a, .spotify-search-result a, .track-info-grid a { background: #191414; padding: 1px 3px; }
+.spotify-link-logo { display: block; width: 70px; height: 21px; object-fit: contain; }

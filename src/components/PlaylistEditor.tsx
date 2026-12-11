@@ -447,8 +447,8 @@ export function PlaylistEditor({
         ) : visibleTracks.length === 0 ? (
           <div className="playlist-empty">NO MATCHING TRACKS</div>
         ) : visibleTracks.map(({ track, index }) => (
+          <div key={`${track.source ?? "local"}-${track.id}-${index}`} className="attributed-row">
           <button
-            key={`${track.source ?? "local"}-${track.id}-${index}`}
             className={`playlist-row ${index === currentIndex ? "selected" : ""} ${index === focusedTrackIndex ? "focused" : ""}`}
             onClick={() => {
               setFocusedTrackIndex(index);
@@ -461,6 +461,8 @@ export function PlaylistEditor({
             <span className="track-name">{track.artist} - {track.title}</span>
             <span className="track-time">{time(track.duration)}</span>
           </button>
+          {track.source === "spotify" && track.uri && <SpotifyTrackLink uri={track.uri} />}
+          </div>
         ))}
       </div>
       {contextMenu && contextTrack && (
@@ -563,8 +565,8 @@ export function PlaylistEditor({
                 <button disabled>{spotifyLoading ? "Loading..." : "No playlists found"}</button>
               ) : (
                 spotifyPlaylists.map((playlist) => (
+                  <div className="attributed-row" key={playlist.id}>
                   <button
-                    key={playlist.id}
                     disabled={spotifyLoading}
                     className="spotify-playlist-menu-item"
                     title={`${playlist.name} · ${playlist.ownerName}`}
@@ -573,6 +575,8 @@ export function PlaylistEditor({
                     <span>{playlist.name}</span>
                     <small>{playlist.totalItems}</small>
                   </button>
+                  <SpotifyTrackLink uri={playlist.uri} />
+                  </div>
                 ))
               )}
               <span className="popup-separator" aria-hidden="true" />
@@ -696,6 +700,7 @@ export function PlaylistEditor({
               <span>Title:</span><strong>{trackInfo.title}</strong>
               <span>Artist:</span><strong>{trackInfo.artist}</strong>
               <span>Length:</span><strong>{time(trackInfo.duration)}</strong>
+              {trackInfo.source === "spotify" && trackInfo.uri && <SpotifyTrackLink uri={trackInfo.uri} />}
               <span>Source:</span><strong>{trackInfo.source === "spotify" ? "SPOTIFY" : "LOCAL QUEUE"}</strong>
               {trackInfo.uri ? <><span>URI:</span><strong className="track-info-uri">{trackInfo.uri}</strong></> : null}
             </div>

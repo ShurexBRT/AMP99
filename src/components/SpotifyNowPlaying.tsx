@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Track } from "../types/player";
 import { spotifyTrackUrl } from "./playlistContextMenu";
 
-const logo = "https://storage.googleapis.com/pr-newsroom-wp/1/2018/11/Spotify_Logo_RGB_White.png";
+import { spotifyLogoUrl } from "./SpotifyTrackLink";
 
 export function SpotifyNowPlaying({ track }: { track: Track }) {
   return <TrackDisplay key={JSON.stringify([track.uri, track.albumArtUrl])} track={track} />;
@@ -24,7 +24,7 @@ function TrackDisplay({ track }: { track: Track }) {
       <img className="spotify-cover" src={track.albumArtUrl} alt="Album cover"
         onLoad={() => setArtLoaded(true)} onError={() => setFailed(true)} />
       <span><span>{track.title} — {track.artist}</span>
-        <img className="spotify-wordmark" src={logo} alt="Open Spotify"
+        <img className="spotify-wordmark" src={spotifyLogoUrl} alt="Open Spotify"
           onLoad={() => setLogoLoaded(true)} onError={() => setFailed(true)} />
       </span>
     </a>
